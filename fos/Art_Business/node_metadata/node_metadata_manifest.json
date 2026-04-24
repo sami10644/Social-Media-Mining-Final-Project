@@ -1,0 +1,19 @@
+{
+  "blank_display_names": 0,
+  "embedding_shape": [
+    3238,
+    768
+  ],
+  "files": {
+    "node_embeddings_npy": "data/fos/Art_Business/node_metadata/node_embeddings.npy",
+    "node_id_to_index_json": "data/fos/Art_Business/node_metadata/node_id_to_index.json",
+    "node_ids_txt": "data/fos/Art_Business/node_metadata/node_ids.txt",
+    "nodes_csv": "data/fos/Art_Business/node_metadata/nodes.csv",
+    "nodes_parquet": "data/fos/Art_Business/node_metadata/nodes.parquet",
+    "nodes_with_embeddings_parquet": "data/fos/Art_Business/node_metadata/nodes_with_embeddings.parquet"
+  },
+  "node_count": 3238,
+  "nodes_pickle": "data/fos/Art_Business/node_embeddings/full_features.pkl",
+  "output_dir": "data/fos/Art_Business/node_metadata",
+  "raw_jsonl": "data/fos/Art_Business/node_metadata/openalex_concepts_raw.jsonl"
+}

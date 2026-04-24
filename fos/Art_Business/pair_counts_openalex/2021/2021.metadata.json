@@ -1,0 +1,15 @@
+{
+  "api_filter_concepts": "C142362112,C144133560",
+  "complete_year": true,
+  "elapsed_seconds": 421.747,
+  "language": "en",
+  "max_pair_count": 155743,
+  "parquet_written": true,
+  "target_concept_mentions_after_dedup": 2506620,
+  "total_pair_instances": 4837004,
+  "unique_pairs": 166839,
+  "work_type": "article",
+  "works_seen": 729707,
+  "works_with_two_or_more_target_nodes": 575339,
+  "year": 2021
+}
