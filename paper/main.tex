@@ -1,0 +1,301 @@
+\documentclass[final]{article}
+\usepackage{neurips_2024}
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage{url}
+
+\graphicspath{{../results/plots/}}
+
+\title{Predicting Emerging Interdisciplinary Fields of Study:\\
+A Vector Space and Graph Feature Approach\\to Link Prediction on the OpenAlex FoS Dataset}
+
+\author{
+  Abdullah As Sami \quad Vishnu Pujari \quad Mohaimin Rafi \quad Tahsun Rahman Khan \\
+  \\
+  \texttt{https://github.com/sami10644/Social-Media-Mining-Final-Project}
+}
+
+\date{}
+
+\begin{document}
+
+\maketitle
+
+% ============================================================
+% ABSTRACT
+% ============================================================
+\begin{abstract}
+Predicting which academic fields will produce joint research for the first time is central to understanding the evolution of interdisciplinary science. We address this as a temporal link prediction problem on the OpenAlex Fields of Study (FoS) co-occurrence graph, which tracks 3,238 academic concepts across 24 years (2002--2025) of publication data spanning the Art and Business domains. Rather than relying on Graph Neural Networks, we engineer 22 features from four categories---pair history, graph topology, node-level popularity trends, and semantic embedding similarity---and combine them through logistic regression. Our best model achieves 0.924 AUC-ROC on a held-out test set (2021--2025), with over 93\% precision at the top 1,000 predictions. We find that graph structural features, particularly common neighbors and the Adamic-Adar index, vastly outperform semantic embeddings (0.905 vs.\ 0.717 AUC-ROC) because the embedding space is too uniformly dense (mean pairwise cosine similarity 0.88) to discriminate future edges. A modified embedding approach that concatenates graph features to semantic vectors fails to improve over the baseline due to dimensional imbalance. These results demonstrate that interpretable, topology-based methods can match deep learning approaches for link prediction on academic knowledge graphs, and that new interdisciplinary connections are driven primarily by triadic closure rather than semantic relatedness.
+\end{abstract}
+
+% ============================================================
+% 1. INTRODUCTION / MOTIVATION AND RESEARCH QUESTIONS
+% ============================================================
+\section{Introduction}
+
+Academic research is increasingly interdisciplinary. Fields that once operated in isolation now regularly intersect, producing new areas of inquiry at their boundaries~\citep{fortunato2018science, uzzi2013atypical}. Understanding where these intersections will emerge next is valuable for researchers looking to position themselves at knowledge frontiers, for funding agencies allocating resources, and for universities planning curriculum development~\citep{porter2009science}.
+
+This project addresses the problem of link prediction on a temporal graph of academic fields. Using the OpenAlex Fields of Study (FoS) dataset~\citep{priem2022openalex}, which tracks co-occurrence patterns between academic concepts across 24 years of publication data, we aim to predict which pairs of fields will produce joint publications for the first time in future years. We investigate the following research questions:
+
+\begin{enumerate}
+    \item \textbf{RQ1:} Can hand-crafted graph structural features and semantic embeddings, combined through simple classifiers, achieve competitive link prediction accuracy without deep learning?
+    \item \textbf{RQ2:} What is the relative predictive contribution of graph topology versus semantic similarity for anticipating new interdisciplinary connections?
+    \item \textbf{RQ3:} Does modifying semantic embeddings by appending graph-derived node features improve link prediction in the resulting vector space?
+\end{enumerate}
+
+The original FoS dataset paper approaches this problem using Graph Neural Networks (GNNs)~\citep{zhang2018link}, which require substantial computational resources and training. Our approach takes a different direction: we explore whether carefully engineered graph features and modified vector embeddings can achieve competitive prediction accuracy without any deep learning. This makes the approach simpler, faster, fully interpretable, and reproducible on any standard computer.
+
+% ============================================================
+% 2. LITERATURE REVIEW
+% ============================================================
+\section{Related Work}
+
+\subsection{Link Prediction in Networks}
+
+Link prediction---the task of inferring future or missing edges in a graph---has a rich history in network science. The foundational work by \citet{liben2003link} established the framework of using topological features such as common neighbors, Jaccard coefficient, and Adamic-Adar index~\citep{adamic2003friends} as scoring functions for link prediction in social networks. They showed that simple structural heuristics can predict new collaborations with surprising accuracy. \citet{lu2011link} and \citet{wang2015link} provide comprehensive surveys of the field, categorizing methods into similarity-based, probabilistic, and machine learning approaches. A key insight from this literature is that local structural features (common neighbors, Adamic-Adar) consistently perform well across diverse network types, often rivaling more complex methods~\citep{zhou2009predicting}.
+
+More recently, deep learning approaches have advanced the state of the art. \citet{grover2016node2vec} introduced node2vec, learning continuous node representations via biased random walks for downstream link prediction. \citet{kipf2016variational} proposed variational graph auto-encoders that encode graph structure into latent embeddings. \citet{zhang2018link} developed SEAL, a GNN-based framework that learns from local subgraph patterns around candidate edges and achieves strong results across benchmarks. However, these methods require significant computational resources, are less interpretable, and may not always outperform well-tuned heuristic baselines on specific domains.
+
+\subsection{Interdisciplinary Research and Science Mapping}
+
+A parallel literature in scientometrics studies the structure and evolution of interdisciplinary research. \citet{boyack2005mapping} and \citet{porter2009science} developed methods for mapping relationships between scientific fields using co-citation and co-occurrence data, revealing the backbone structure of science. \citet{uzzi2013atypical} showed that the most impactful papers tend to combine atypical pairs of fields, suggesting that novel interdisciplinary connections carry outsized scientific value. \citet{shi2023interdisciplinary} proposed measurement frameworks for quantifying interdisciplinarity and analyzed how interdisciplinary research networks evolve over time.
+
+\citet{fortunato2018science} surveyed the ``science of science'' broadly, noting that predicting the emergence of new research areas remains an open challenge. While these works characterize interdisciplinary patterns descriptively, few attempt to \emph{predict} which specific field pairs will converge. Our work bridges this gap by applying link prediction techniques from network science to the specific problem of forecasting new interdisciplinary connections, using the OpenAlex taxonomy~\citep{priem2022openalex} as the underlying concept graph.
+
+\subsection{The OpenAlex FoS Dataset}
+
+The OpenAlex platform~\citep{priem2022openalex} provides a fully open index of scholarly works, including a hierarchical taxonomy of over 65,000 Fields of Study. Each concept is assigned a level (0--5) in the hierarchy and is associated with a 768-dimensional semantic embedding. The FoS link prediction dataset extracted from OpenAlex records yearly co-occurrence counts between concept pairs, enabling temporal link prediction tasks. Prior work on this dataset employed GNN-based methods; our work is the first to systematically evaluate interpretable feature-engineering approaches on this benchmark.
+
+% ============================================================
+% 3. DATA AND METHODS
+% ============================================================
+\section{Data and Methods}
+
+\subsection{Dataset Description}
+
+The dataset centers on two broad academic domains, Art and Business, and contains 3,238 academic concepts organized in a hierarchy. At the top level (level~0) sit Art and Business themselves. Below them are 19 level-1 fields such as Marketing, Finance, Literature, and Visual Arts. These branch further into 1,604 level-2 subfields, 1,046 level-3 topics, and 567 additional niche concepts at levels~4 and~5. The distribution is concentrated at levels~2 and~3, where most specific research areas reside (Figure~\ref{fig:hierarchy}).
+
+\begin{figure}[h]
+    \centering
+    \includegraphics[width=0.55\textwidth]{1_node_hierarchy.png}
+    \caption{Distribution of nodes across hierarchy levels.}
+    \label{fig:hierarchy}
+\end{figure}
+
+For each year from 2002 to 2025, the dataset records which pairs of concepts appeared together in published papers and how many papers contained that pairing. Across all 24 years, there are 596,283 unique pairs. The graph grows steadily: roughly 94,000 pairs were active in 2002, growing to over 166,000 by 2021. Each year, approximately 10,000 to 40,000 new pairs appear that were never seen before, representing genuinely new interdisciplinary connections (Figure~\ref{fig:temporal}).
+
+\begin{figure}[h]
+    \centering
+    \includegraphics[width=0.85\textwidth]{2_temporal_growth.png}
+    \caption{Temporal growth patterns of the FoS co-occurrence graph.}
+    \label{fig:temporal}
+\end{figure}
+
+Each node comes with a 768-dimensional semantic embedding generated by the ALAN model using the concept's name, description, and hierarchical position. However, these embeddings are quite uniform: the average pairwise cosine similarity between random nodes is 0.88 with a standard deviation of only 0.045, which limits the discriminative power of semantic similarity alone.
+
+\subsection{Problem Formulation}
+
+We frame this as a binary classification task. Given the graph state up to year~$T$, for any pair of nodes $(A, B)$ that has never co-occurred, we predict whether it will appear in subsequent years. We split the data temporally: years 2002--2015 serve as the training period (426,310 observed edges), 2016--2020 as validation (72,138 new edges), and 2021--2025 as the final test set (97,835 new edges). Negative samples are drawn by randomly selecting pairs that never appear in any year.
+
+\subsection{Feature Engineering}
+
+The central contribution of this work is a set of 22 hand-crafted features for each candidate pair, organized into four categories:
+
+\textbf{Pair history features} (7 features): publication count in the previous year, sum over the last 3 and 5 years, momentum (trend direction), volatility (standard deviation of counts), time since last activity, and whether the pair was ever observed. For the task of predicting \emph{entirely new} edges, these features carry no signal by definition---a useful negative finding.
+
+\textbf{Structural features} (5 features): common neighbors, Jaccard coefficient, preferential attachment (product of node degrees), Adamic-Adar index (common neighbors weighted inversely by their degree), and resource allocation. The intuition is that if two fields share many partner fields but have not yet appeared together, the structural conditions favor convergence.
+
+\textbf{Node popularity trends} (8 features): for each node in a pair, we compute recent degree (connections in the last 3 years), degree growth rate, recent paper volume, and paper growth rate. Fields that are rapidly gaining connections are more likely to form new ones.
+
+\textbf{Semantic similarity} (1 feature): cosine similarity between the two nodes' 768-dimensional embeddings, providing a content-based signal alongside the structural features.
+
+\subsection{Scoring Methods}
+
+We evaluate several approaches:
+\begin{itemize}
+    \item \textbf{Single-feature baselines}: semantic similarity, common neighbors, Jaccard coefficient, Adamic-Adar, and preferential attachment used individually as scoring functions.
+    \item \textbf{Hand-tuned weighted}: a manually designed weighted combination of all features.
+    \item \textbf{Logistic regression}: learns optimal feature weights from the validation data.
+    \item \textbf{Modified embeddings}: concatenates normalized graph features (degree, growth rate, paper volume, paper growth) to the 768-dimensional semantic embedding, re-normalizes, and computes cosine similarity between pairs.
+    \item \textbf{Combined (Emb+Graph)}: blends modified embedding similarity with structural features.
+\end{itemize}
+
+% ============================================================
+% 4. RESULTS
+% ============================================================
+\section{Results}
+
+\subsection{Validation Results (2016--2020)}
+
+Table~\ref{tab:val} shows the performance of all methods on the validation set, predicting 72,138 new edges that appeared between 2016 and 2020.
+
+\begin{table}[h]
+\centering
+\caption{Validation set performance (2016--2020). Best results in bold.}
+\label{tab:val}
+\begin{tabular}{lcccc}
+\toprule
+Method & AUC-ROC & Avg Prec & P@100 & P@1K \\
+\midrule
+Semantic Similarity     & 0.718 & 0.455 & 0.660 & 0.671 \\
+Common Neighbors        & 0.904 & 0.759 & 0.990 & 0.979 \\
+Jaccard Coefficient     & 0.793 & 0.604 & 0.890 & 0.924 \\
+Adamic-Adar             & 0.910 & 0.772 & 0.990 & 0.982 \\
+Pref.\ Attachment       & 0.838 & 0.629 & 0.950 & 0.914 \\
+Hand-Tuned Weighted     & 0.893 & 0.753 & 1.000 & 0.984 \\
+\textbf{Logistic Regression}     & \textbf{0.933} & \textbf{0.823} & 0.990 & 0.981 \\
+Modified Embeddings     & 0.716 & 0.456 & 0.740 & 0.705 \\
+Combined (Emb+Graph)    & 0.896 & 0.757 & 0.990 & 0.984 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Logistic regression achieves the highest AUC-ROC of 0.933 and average precision of 0.823. Among individual features, Adamic-Adar performs best at 0.910. Semantic similarity alone achieves only 0.718, confirming that the embeddings are too uniform to effectively distinguish potential new edges from non-edges (Figure~\ref{fig:roc_val}).
+
+\begin{figure}[h]
+    \centering
+    \includegraphics[width=0.9\textwidth]{5_roc_pr_curves.png}
+    \caption{ROC and Precision-Recall curves on the validation set.}
+    \label{fig:roc_val}
+\end{figure}
+
+\subsection{Feature Importance}
+
+The logistic regression coefficients reveal a clear hierarchy of predictive importance (Figure~\ref{fig:importance}). The Adamic-Adar index and common neighbors dominate with absolute coefficients of 14.6 and 12.3 respectively, followed by resource allocation at 4.5. Node degree and preferential attachment contribute moderately. Semantic similarity has a small positive coefficient of 0.44, confirming it adds some value but is not the primary driver. All pair history features receive exactly zero weight, which is expected since new edges have no prior history.
+
+\begin{figure}[h]
+    \centering
+    \includegraphics[width=0.6\textwidth]{6_feature_importance.png}
+    \caption{Feature importance from logistic regression coefficients.}
+    \label{fig:importance}
+\end{figure}
+
+\subsection{Test Results (2021--2025)}
+
+The final evaluation on the test set (97,835 new edges from 2021--2025) confirms that our results generalize well (Table~\ref{tab:test}). Performance drops are minimal across all methods, indicating that the temporal patterns learned from the training period remain stable.
+
+\begin{table}[h]
+\centering
+\caption{Test set performance (2021--2025). Best results in bold.}
+\label{tab:test}
+\begin{tabular}{lcccc}
+\toprule
+Method & AUC-ROC & Avg Prec & P@100 & P@1K \\
+\midrule
+Semantic Similarity     & 0.717 & 0.444 & 0.660 & 0.654 \\
+Common Neighbors        & 0.900 & 0.728 & 0.970 & 0.919 \\
+Adamic-Adar             & 0.905 & 0.737 & 0.970 & 0.920 \\
+Hand-Tuned Weighted     & 0.900 & 0.743 & 0.970 & 0.928 \\
+\textbf{Logistic Regression}     & \textbf{0.924} & \textbf{0.781} & 0.940 & \textbf{0.936} \\
+Modified Embeddings     & 0.716 & 0.444 & 0.670 & 0.676 \\
+Combined (Emb+Graph)    & 0.904 & 0.745 & \textbf{0.970} & 0.928 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Logistic regression achieves 0.924 AUC-ROC on the test set compared to 0.933 on validation, a drop of less than 1 percentage point. Precision at the top 1,000 predictions remains above 93\%, meaning that if we predict the 1,000 most likely new field pairings, over 930 of them actually appear in the 2021--2025 period (Figure~\ref{fig:val_test}).
+
+\begin{figure}[h]
+    \centering
+    \includegraphics[width=0.55\textwidth]{8_val_vs_test.png}
+    \caption{Validation versus test performance showing consistent generalization.}
+    \label{fig:val_test}
+\end{figure}
+
+\subsection{Why Graph Structure Beats Semantic Similarity}
+
+The most striking result is that simple graph topology features outperform semantic embeddings by a wide margin. The reason becomes clear when examining the embedding space: the average cosine similarity between any two random nodes is 0.88, meaning nearly all concepts are clustered tightly in the 768-dimensional space (Figure~\ref{fig:sim_dist}). When everything is similarly close, cosine similarity cannot distinguish which pairs will actually form connections.
+
+\begin{figure}[h]
+    \centering
+    \includegraphics[width=0.45\textwidth]{4_embedding_similarity.png}
+    \caption{Cosine similarity distribution showing narrow, high-similarity clustering.}
+    \label{fig:sim_dist}
+\end{figure}
+
+Graph structural features, by contrast, vary enormously across pairs---some share 300 common neighbors while others share none. This variation provides the discriminative power needed for prediction. The feature distribution plots (Figure~\ref{fig:feat_dist}) show how clearly structural features separate positive pairs (future edges) from negatives (non-edges), while semantic similarity distributions overlap almost completely.
+
+\begin{figure}[h]
+    \centering
+    \includegraphics[width=0.9\textwidth]{12_feature_distributions.png}
+    \caption{Feature distributions for positive (new edges) versus negative (non-edges) pairs.}
+    \label{fig:feat_dist}
+\end{figure}
+
+\subsection{The Modified Embedding Approach}
+
+The modified embedding approach---concatenating four graph features to the 768-dimensional semantic vectors---achieved an AUC-ROC of only 0.716, essentially identical to the semantic baseline. The problem is dimensional imbalance: four features appended to 768 dimensions get overwhelmed. Even scaling the graph features by a factor of 50 dropped the AUC to 0.40 because noise from poorly scaled features corrupted the semantic signal. A narrow sweet spot exists around a scaling factor of 0.5, but the gain is negligible. The t-SNE visualizations (Figure~\ref{fig:tsne}) show that while modified embeddings reorganize somewhat (high-popularity nodes shift to certain regions), the effect is too subtle to improve pair-level prediction.
+
+\begin{figure}[h]
+    \centering
+    \includegraphics[width=0.85\textwidth]{10_tsne_modified.png}
+    \caption{t-SNE of modified embeddings, colored by hierarchy level (left) and popularity (right).}
+    \label{fig:tsne}
+\end{figure}
+
+% ============================================================
+% 5. DISCUSSION
+% ============================================================
+\section{Discussion}
+
+\subsection{Contribution to Understanding Interdisciplinary Emergence}
+
+Prior work in scientometrics has characterized the growth of interdisciplinary research descriptively~\citep{shi2023interdisciplinary, porter2009science, boyack2005mapping}, and the link prediction literature has established effective topological heuristics for social and biological networks~\citep{liben2003link, lu2011link}. However, whether these topological methods transfer to \emph{academic concept graphs}---where nodes are fields rather than people or proteins---remained unclear. Our results provide a clear answer: triadic closure, long established as a driver of social tie formation~\citep{newman2001clustering}, is also the dominant mechanism behind new interdisciplinary connections. When two fields share many common collaborating neighbors but have not yet co-occurred, their convergence is highly predictable (Adamic-Adar alone achieves 0.905 AUC-ROC).
+
+This finding extends the ``science of science'' literature~\citep{fortunato2018science} by moving from descriptive mapping to predictive modeling. Where \citet{boyack2005mapping} mapped the backbone of science and \citet{uzzi2013atypical} showed that atypical field combinations produce high-impact work, we show that the \emph{emergence} of such combinations can be anticipated years in advance using only the existing co-occurrence topology.
+
+\subsection{Implications for Semantic Embeddings}
+
+A key takeaway is the limited utility of pre-trained semantic embeddings for this task. The link prediction literature increasingly relies on learned embeddings~\citep{grover2016node2vec, kipf2016variational}, and one might expect that fields with similar descriptions would be more likely to converge. Our finding that semantic similarity achieves only 0.717 AUC-ROC---barely above chance for a ranking task of this scale---challenges this assumption. The problem is not that embeddings are uninformative in principle, but that the ALAN embeddings in this dataset are too uniformly dense (mean cosine similarity 0.88, $\sigma = 0.045$) to provide discriminative signal. This resonates with observations in the broader NLP community that general-purpose embeddings may lack the task-specific discriminative power needed for domain applications.
+
+Our modified embedding experiment (RQ3) demonstrates that na\"ive feature concatenation cannot overcome this limitation. The dimensional imbalance between 768 semantic dimensions and 4 appended graph features ensures that the latter are effectively ignored. This negative result suggests that if semantic and structural information are to be combined in embedding space, more principled approaches are needed---such as learned projection layers~\citep{kipf2016variational} or contrastive fine-tuning that reshapes the embedding space to maximize edge/non-edge separation.
+
+\subsection{Practical Implications}
+
+From a practical standpoint, our results suggest that research administrators and funding agencies seeking to identify emerging interdisciplinary areas need not invest in complex deep learning infrastructure. A logistic regression model trained on five structural features achieves 93\% precision at the top 1,000 predictions, using only publicly available co-occurrence data. The temporal stability of our results (less than 1 percentage point drop from validation to test, spanning a 5-year gap) further supports the practical reliability of this approach.
+
+The temporal evolution of correctly predicted new edges (e.g., ``Green Innovation'' $\times$ ``Industrial Policy,'' ``Dynamic Capabilities'' $\times$ ``Digital Strategy'') illustrates how the model captures real-world trends: fields first build shared neighborhoods through adjacent topics before converging directly (Figure~\ref{fig:temporal_evolution}).
+
+\begin{figure}[h]
+    \centering
+    \includegraphics[width=0.9\textwidth]{11_temporal_evolution.png}
+    \caption{Temporal evolution of top new edges that appeared in the test period (2021--2025).}
+    \label{fig:temporal_evolution}
+\end{figure}
+
+\subsection{Limitations}
+
+Several limitations warrant discussion. First, our dataset covers only the Art and Business domains (3,238 of over 65,000 OpenAlex concepts); the structural patterns we identify may not generalize to STEM fields, where interdisciplinary dynamics could differ. Second, we treat all new edges equally, but a pair producing 500 papers is arguably more significant than one producing a single paper. A weighted evaluation metric would better capture practical utility. Third, our temporal split assumes stationarity---that the mechanisms driving new connections in 2002--2015 persist through 2021--2025. While our stable test performance supports this assumption empirically, rapidly changing fields (e.g., AI-related topics) may exhibit structural breaks. Finally, negative sampling by random pair selection may overestimate performance, as many random pairs are trivially distinguishable.
+
+% ============================================================
+% 6. CONCLUSION AND FUTURE WORK
+% ============================================================
+\section{Conclusion and Future Work}
+
+This project demonstrates that predicting new interdisciplinary field co-occurrences does not require deep learning. Using 22 features from four categories combined through logistic regression, we achieve 0.924 AUC-ROC on a held-out test set spanning 2021--2025, with P@1K of 93.6\%. The dominant finding is that graph structural features---particularly common neighbors and Adamic-Adar---vastly outperform semantic embeddings, which are limited by the uniform density of the embedding space. The modified embedding approach, while theoretically motivated, fails due to dimensional imbalance.
+
+Future work could pursue several directions: (1)~learning a projection matrix to map graph features into the embedding space rather than na\"ive concatenation; (2)~temporal modeling with recurrent or attention-based architectures over yearly graph snapshots to capture momentum patterns; (3)~expanding the feature set to include Katz index, SimRank, and community-based features; and (4)~scaling to the full 65,000-concept OpenAlex hierarchy.
+
+% ============================================================
+% CONTRIBUTIONS
+% ============================================================
+\section*{Author Contributions}
+
+\textbf{Abdullah As Sami}: Data pipeline development, feature engineering, model implementation, and visualization.
+\textbf{Vishnu Pujari}: Modified embedding approach, experiment design, and methodology refinement.
+\textbf{Mohaimin Rafi}: Data exploration, evaluation framework, and results analysis.
+\textbf{Tahsun Rahman Khan}: Literature review, related work synthesis, and report drafting.
+
+All authors contributed to project conceptualization, experimental design, and manuscript revision.
+
+\medskip
+\noindent\textbf{Code and Data Availability.} All code, data, and figures are available at:
+\url{https://github.com/sami10644/Social-Media-Mining-Final-Project}
+
+% ============================================================
+% REFERENCES
+% ============================================================
+\bibliographystyle{plainnat}
+\bibliography{references}
+
+\end{document}
