@@ -11,14 +11,17 @@ Precompute all features and save to disk:
 import os, json, pickle, numpy as np, pandas as pd
 from collections import defaultdict
 from sklearn.preprocessing import MinMaxScaler
+from project_paths import FOS_DATA_DIR, RESULTS_DATA_DIR, ensure_results_dirs
 
-BASE = "/Users/sami/deep learning/fos/Art_Business"
-OUT = "/Users/sami/deep learning/results/data"
+BASE = str(FOS_DATA_DIR)
+OUT = str(RESULTS_DATA_DIR)
 YEARS = list(range(2002, 2026))
+
+ensure_results_dirs()
 
 # ── Load data ────────────────────────────────────────────────
 print("Loading data...")
-embeddings = np.load(f"{BASE}/node_metadata/node_embeddings.npy")
+embeddings = np.load(f"{BASE}/node_metadata/node_embeddings.npy").astype(np.float32, copy=False)
 with open(f"{BASE}/node_metadata/node_id_to_index.json") as f:
     id2idx = json.load(f)
 nodes_df = pd.read_csv(f"{BASE}/node_metadata/nodes.csv")

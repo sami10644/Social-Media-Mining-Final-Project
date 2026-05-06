@@ -1,7 +1,10 @@
 venv/
+.venv/
 __pycache__/
+**/__pycache__/
 *.pyc
 .DS_Store
 *.mp4
 *.zip
+.pytest_cache/
 results/data/features.pkl

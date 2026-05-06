@@ -8,14 +8,17 @@ degree distributions, embedding properties.
 import os, json, numpy as np, pandas as pd
 import matplotlib.pyplot as plt
 from collections import defaultdict
+from project_paths import FOS_DATA_DIR, RESULTS_DIR, ensure_results_dirs
 
-BASE = "/Users/sami/deep learning/fos/Art_Business"
-OUT = "/Users/sami/deep learning/results"
+BASE = str(FOS_DATA_DIR)
+OUT = str(RESULTS_DIR)
 YEARS = list(range(2002, 2026))
+
+ensure_results_dirs()
 
 # ── Load everything ──────────────────────────────────────────
 print("Loading data...")
-embeddings = np.load(f"{BASE}/node_metadata/node_embeddings.npy")
+embeddings = np.load(f"{BASE}/node_metadata/node_embeddings.npy").astype(np.float32, copy=False)
 with open(f"{BASE}/node_metadata/node_id_to_index.json") as f:
     id2idx = json.load(f)
 nodes_df = pd.read_csv(f"{BASE}/node_metadata/nodes.csv")
@@ -162,7 +165,7 @@ sample_idx = np.random.choice(num_nodes, size=min(500, num_nodes), replace=False
 sample_emb = embeddings[sample_idx]
 # Normalize
 sample_norm = sample_emb / (np.linalg.norm(sample_emb, axis=1, keepdims=True) + 1e-10)
-sim_matrix = sample_norm @ sample_norm.T
+sim_matrix = np.einsum("ij,kj->ik", sample_norm, sample_norm, optimize=True)
 # Get upper triangle (excluding diagonal)
 upper_tri = sim_matrix[np.triu_indices(len(sample_idx), k=1)]
 print(f"  Pairwise cosine similarity (sample of {len(sample_idx)} nodes):")

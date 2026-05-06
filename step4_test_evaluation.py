@@ -10,8 +10,12 @@ import matplotlib.pyplot as plt
 from sklearn.metrics import roc_auc_score, average_precision_score, roc_curve, precision_recall_curve
 from sklearn.preprocessing import MinMaxScaler, StandardScaler
 from sklearn.linear_model import LogisticRegression
+from project_paths import FOS_DATA_DIR, RESULTS_DIR, ensure_results_dirs
 
-OUT = "/Users/sami/deep learning/results"
+OUT = str(RESULTS_DIR)
+BASE = str(FOS_DATA_DIR)
+
+ensure_results_dirs()
 
 # ── Load ─────────────────────────────────────────────────────
 print("Loading features...")
@@ -26,7 +30,7 @@ test_pairs = data["test_pairs"]
 FEAT_NAMES = data["feature_names"]
 node_feat_2021 = data["node_feat_2021"]
 
-embeddings = np.load("/Users/sami/deep learning/fos/Art_Business/node_metadata/node_embeddings.npy")
+embeddings = np.load(f"{BASE}/node_metadata/node_embeddings.npy").astype(np.float32, copy=False)
 
 print(f"  Test: {test_features.shape}, pos={test_labels.sum()}, neg={(1-test_labels).sum():.0f}")
 

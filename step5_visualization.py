@@ -14,14 +14,17 @@ from sklearn.preprocessing import MinMaxScaler, StandardScaler
 from sklearn.cluster import KMeans
 from sklearn.linear_model import LogisticRegression
 from collections import defaultdict
+from project_paths import FOS_DATA_DIR, RESULTS_DIR, ensure_results_dirs
 
-BASE = "/Users/sami/deep learning/fos/Art_Business"
-OUT = "/Users/sami/deep learning/results"
+BASE = str(FOS_DATA_DIR)
+OUT = str(RESULTS_DIR)
 YEARS = list(range(2002, 2026))
+
+ensure_results_dirs()
 
 # ── Load everything ──────────────────────────────────────────
 print("Loading data...")
-embeddings = np.load(f"{BASE}/node_metadata/node_embeddings.npy")
+embeddings = np.load(f"{BASE}/node_metadata/node_embeddings.npy").astype(np.float32, copy=False)
 nodes_df = pd.read_csv(f"{BASE}/node_metadata/nodes.csv")
 with open(f"{BASE}/node_metadata/node_id_to_index.json") as f:
     id2idx = json.load(f)

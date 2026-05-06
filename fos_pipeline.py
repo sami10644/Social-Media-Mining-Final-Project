@@ -6,8 +6,9 @@ using modified vector embeddings (no ML training).
 import os, json, numpy as np, pandas as pd
 from collections import defaultdict
 from sklearn.metrics import roc_auc_score, average_precision_score
+from project_paths import FOS_DATA_DIR
 
-BASE = "/Users/sami/deep learning/fos/Art_Business"
+BASE = str(FOS_DATA_DIR)
 YEARS = list(range(2002, 2026))
 
 # ============================================================
@@ -16,7 +17,7 @@ YEARS = list(range(2002, 2026))
 print("=" * 60)
 print("STEP 1: Loading data...")
 
-embeddings = np.load(f"{BASE}/node_metadata/node_embeddings.npy")
+embeddings = np.load(f"{BASE}/node_metadata/node_embeddings.npy").astype(np.float32, copy=False)
 with open(f"{BASE}/node_metadata/node_id_to_index.json") as f:
     id2idx = json.load(f)
 num_nodes = len(id2idx)
