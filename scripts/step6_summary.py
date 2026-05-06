@@ -6,7 +6,7 @@ Generate a comprehensive summary of all results.
 
 import pickle, numpy as np, pandas as pd
 import matplotlib.pyplot as plt
-from project_paths import RESULTS_DIR, ensure_results_dirs
+from fos_project.paths import RESULTS_DIR, ensure_results_dirs
 
 OUT = str(RESULTS_DIR)
 

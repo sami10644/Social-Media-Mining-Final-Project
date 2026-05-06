@@ -6,7 +6,7 @@ using modified vector embeddings (no ML training).
 import os, json, numpy as np, pandas as pd
 from collections import defaultdict
 from sklearn.metrics import roc_auc_score, average_precision_score
-from project_paths import FOS_DATA_DIR
+from fos_project.paths import FOS_DATA_DIR
 
 BASE = str(FOS_DATA_DIR)
 YEARS = list(range(2002, 2026))

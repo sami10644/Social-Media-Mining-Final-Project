@@ -2,7 +2,7 @@ import importlib
 
 
 def test_default_paths_are_repo_relative():
-    import project_paths
+    from fos_project import paths as project_paths
 
     assert project_paths.FOS_DATA_DIR == project_paths.ROOT_DIR / "fos" / "Art_Business"
     assert project_paths.RESULTS_DIR == project_paths.ROOT_DIR / "results"
@@ -14,7 +14,7 @@ def test_environment_path_overrides(monkeypatch, tmp_path):
     monkeypatch.setenv("FOS_DATA_DIR", str(tmp_path / "custom_data"))
     monkeypatch.setenv("FOS_RESULTS_DIR", str(tmp_path / "custom_results"))
 
-    import project_paths
+    from fos_project import paths as project_paths
 
     reloaded = importlib.reload(project_paths)
 

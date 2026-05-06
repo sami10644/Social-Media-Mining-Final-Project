@@ -21,21 +21,25 @@ This project predicts which pairs of academic fields will co-occur for the first
 │   └── Art_Business/
 │       ├── node_metadata/        # Node embeddings, metadata
 │       └── pair_counts_openalex/ # Yearly pair counts (2002-2025)
+├── scripts/                      # Runnable pipeline and report scripts
+│   ├── step1_data_exploration.py
+│   ├── step2_feature_engineering.py
+│   ├── step3_scoring_validation.py
+│   ├── step4_test_evaluation.py
+│   ├── step5_visualization.py
+│   ├── step6_summary.py
+│   ├── generate_report.py
+│   └── fos_pipeline.py           # Initial prototype pipeline
+├── src/
+│   └── fos_project/
+│       └── paths.py              # Shared repo-relative path configuration
+├── tests/                        # Lightweight regression tests
 ├── results/
 │   ├── plots/                    # All 13 figures
 │   ├── data/                     # CSV results
 │   └── FoS_Link_Prediction_Report.pdf  # Full report
-├── step1_data_exploration.py     # Dataset stats and visualizations
-├── step2_feature_engineering.py  # Compute 22 features for all pairs
-├── step3_scoring_validation.py   # Compare 9 methods on validation set
-├── step4_test_evaluation.py      # Final test set evaluation
-├── step5_visualization.py        # t-SNE, temporal evolution, distributions
-├── step6_summary.py              # Summary of findings
-├── generate_report.py            # Generate the PDF report
-├── project_paths.py              # Shared repo-relative path configuration
 ├── requirements.txt              # Python dependencies
-├── tests/                        # Lightweight regression tests
-└── fos_pipeline.py               # Initial prototype pipeline
+└── pyproject.toml                # Editable local package metadata
 ```
 
 ## Methods Compared
@@ -58,6 +62,7 @@ The scripts default to the checked-in dataset at `fos/Art_Business` and write ge
 python3 -m venv .venv
 source .venv/bin/activate
 pip install -r requirements.txt
+pip install -e .
 ```
 
 If you keep data or outputs outside the repo, override the defaults:
@@ -70,21 +75,21 @@ export FOS_RESULTS_DIR=/path/to/results
 ## Reproduce the Pipeline
 
 ```bash
-python step1_data_exploration.py
-python step2_feature_engineering.py
-python step3_scoring_validation.py
-python step4_test_evaluation.py
-python step5_visualization.py
-python step6_summary.py
-python generate_report.py
+python scripts/step1_data_exploration.py
+python scripts/step2_feature_engineering.py
+python scripts/step3_scoring_validation.py
+python scripts/step4_test_evaluation.py
+python scripts/step5_visualization.py
+python scripts/step6_summary.py
+python scripts/generate_report.py
 ```
 
-`step2_feature_engineering.py` regenerates `results/data/features.pkl`, which is intentionally ignored because it is a derived intermediate file.
+`scripts/step2_feature_engineering.py` regenerates `results/data/features.pkl`, which is intentionally ignored because it is a derived intermediate file.
 
 ## Validate the Project
 
 ```bash
-python -m compileall *.py tests
+python -m compileall scripts src tests
 pytest
 ```
 

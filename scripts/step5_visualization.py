@@ -14,7 +14,7 @@ from sklearn.preprocessing import MinMaxScaler, StandardScaler
 from sklearn.cluster import KMeans
 from sklearn.linear_model import LogisticRegression
 from collections import defaultdict
-from project_paths import FOS_DATA_DIR, RESULTS_DIR, ensure_results_dirs
+from fos_project.paths import FOS_DATA_DIR, RESULTS_DIR, ensure_results_dirs
 
 BASE = str(FOS_DATA_DIR)
 OUT = str(RESULTS_DIR)

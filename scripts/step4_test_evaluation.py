@@ -10,7 +10,7 @@ import matplotlib.pyplot as plt
 from sklearn.metrics import roc_auc_score, average_precision_score, roc_curve, precision_recall_curve
 from sklearn.preprocessing import MinMaxScaler, StandardScaler
 from sklearn.linear_model import LogisticRegression
-from project_paths import FOS_DATA_DIR, RESULTS_DIR, ensure_results_dirs
+from fos_project.paths import FOS_DATA_DIR, RESULTS_DIR, ensure_results_dirs
 
 OUT = str(RESULTS_DIR)
 BASE = str(FOS_DATA_DIR)

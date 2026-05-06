@@ -11,7 +11,7 @@ Precompute all features and save to disk:
 import os, json, pickle, numpy as np, pandas as pd
 from collections import defaultdict
 from sklearn.preprocessing import MinMaxScaler
-from project_paths import FOS_DATA_DIR, RESULTS_DATA_DIR, ensure_results_dirs
+from fos_project.paths import FOS_DATA_DIR, RESULTS_DATA_DIR, ensure_results_dirs
 
 BASE = str(FOS_DATA_DIR)
 OUT = str(RESULTS_DATA_DIR)

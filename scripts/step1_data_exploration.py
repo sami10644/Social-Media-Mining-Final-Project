@@ -8,7 +8,7 @@ degree distributions, embedding properties.
 import os, json, numpy as np, pandas as pd
 import matplotlib.pyplot as plt
 from collections import defaultdict
-from project_paths import FOS_DATA_DIR, RESULTS_DIR, ensure_results_dirs
+from fos_project.paths import FOS_DATA_DIR, RESULTS_DIR, ensure_results_dirs
 
 BASE = str(FOS_DATA_DIR)
 OUT = str(RESULTS_DIR)

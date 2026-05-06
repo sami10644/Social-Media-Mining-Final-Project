@@ -4,7 +4,7 @@ Generate a PDF report summarizing the FoS link prediction research.
 
 from fpdf import FPDF
 import os
-from project_paths import PLOTS_DIR, RESULTS_DIR, ensure_results_dirs
+from fos_project.paths import PLOTS_DIR, RESULTS_DIR, ensure_results_dirs
 
 PLOTS = str(PLOTS_DIR)
 OUT = str(RESULTS_DIR)

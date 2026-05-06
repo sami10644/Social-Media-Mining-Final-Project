@@ -8,7 +8,7 @@ import warnings
 warnings.filterwarnings("ignore", message=".*encountered in matmul", category=RuntimeWarning)
 
 
-ROOT_DIR = Path(__file__).resolve().parent
+ROOT_DIR = Path(__file__).resolve().parents[2]
 FOS_DATA_DIR = Path(os.environ.get("FOS_DATA_DIR", ROOT_DIR / "fos" / "Art_Business"))
 RESULTS_DIR = Path(os.environ.get("FOS_RESULTS_DIR", ROOT_DIR / "results"))
 RESULTS_DATA_DIR = RESULTS_DIR / "data"
