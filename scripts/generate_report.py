@@ -4,9 +4,12 @@ Generate a PDF report summarizing the FoS link prediction research.
 
 from fpdf import FPDF
 import os
+from fos_project.paths import PLOTS_DIR, RESULTS_DIR, ensure_results_dirs
 
-PLOTS = "/Users/sami/deep learning/results/plots"
-OUT = "/Users/sami/deep learning/results"
+PLOTS = str(PLOTS_DIR)
+OUT = str(RESULTS_DIR)
+
+ensure_results_dirs()
 
 
 class Report(FPDF):

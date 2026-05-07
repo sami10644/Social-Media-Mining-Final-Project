@@ -15,8 +15,12 @@ import matplotlib.pyplot as plt
 from sklearn.metrics import roc_auc_score, average_precision_score, roc_curve, precision_recall_curve
 from sklearn.preprocessing import MinMaxScaler, StandardScaler
 from sklearn.linear_model import LogisticRegression
+from fos_project.paths import FOS_DATA_DIR, RESULTS_DIR, ensure_results_dirs
 
-OUT = "/Users/sami/deep learning/results"
+OUT = str(RESULTS_DIR)
+BASE = str(FOS_DATA_DIR)
+
+ensure_results_dirs()
 
 # ── Load precomputed features ────────────────────────────────
 print("Loading features...")
@@ -128,7 +132,7 @@ for i in sorted_idx:
 # ── Method 8: Modified embeddings with projection ───────────
 print("\nMethod 8: Modified embeddings (projection-blended)...")
 # Load raw embeddings
-embeddings = np.load("/Users/sami/deep learning/fos/Art_Business/node_metadata/node_embeddings.npy")
+embeddings = np.load(f"{BASE}/node_metadata/node_embeddings.npy").astype(np.float32, copy=False)
 node_feat_2016 = data["node_feat_2016"]
 
 # Normalize node features
